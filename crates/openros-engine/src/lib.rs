@@ -16317,6 +16317,10 @@ fn validate_generic_fields(table: &str, fields: &BTreeMap<String, String>) -> Re
 /// token, etc.) that must never be echoed back in a read response -- only ever written.
 pub fn is_secret_param_key(key: &str) -> bool {
     let k = key.to_ascii_lowercase();
+    // A WireGuard public key is meant to be shared; the `-key` suffix rule below would hide it.
+    if k == "public-key" {
+        return false;
+    }
     matches!(
         k.as_str(),
         "password"
@@ -18040,6 +18044,14 @@ mod tests {
                 .execute(nw.get("up-script").unwrap(), nw.get("owner").unwrap())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn wireguard_public_key_is_not_a_secret() {
+        assert!(!is_secret_param_key("public-key"));
+        for k in ["private-key", "preshared-key", "pre-shared-key", "ssh-key"] {
+            assert!(is_secret_param_key(k), "{k}");
+        }
     }
 
     #[test]
